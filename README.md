@@ -44,7 +44,8 @@ Different parts need changes:
 | Boot menu | OpenCore's graphical menu with icons (OpenCanopy, Golden Gate theme) |
 | Sleep | Works by closing the lid. Wi-Fi, Bluetooth and the card reader still work after waking (one short test) |
 | System Integrity Protection | Stays fully on |
-| Speakers, microphone, brightness keys, HDMI, camera | Set up or detected, but not confirmed |
+| Speakers, microphone, camera, brightness keys | Work |
+| HDMI, headphone jack | Set up, but not confirmed |
 | SD card reader | Works, about 19 MB/s read and 10 MB/s write with one 16 GB card. Cards can be removed and reinserted. See the [patch details](#sd-card-reader) |
 | Fingerprint reader | Not tested, assume it does not work |
 
