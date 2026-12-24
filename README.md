@@ -41,6 +41,7 @@ Different parts need changes:
 | Bluetooth | Works, headset tested. Needs the chip ID fix that `build.py` applies |
 | Touchpad | Works, including two-finger scrolling and right-click |
 | Battery status | Works |
+| Boot menu | OpenCore's graphical menu with icons (OpenCanopy, Golden Gate theme) |
 | Sleep | Works by closing the lid. Wi-Fi, Bluetooth and the card reader still work after waking (one short test) |
 | System Integrity Protection | Stays fully on |
 | Speakers, microphone, brightness keys, HDMI, camera | Set up or detected, but not confirmed |
@@ -155,6 +156,8 @@ The same approach may help other laptops with this reader, but the PCI path will
 |---|---|
 | Need to see startup text | Hold Cmd+V (Windows key + V) at the OpenCore menu, or use the `--install` build |
 | Recovery or tools missing from the menu | Press Space |
+| Menu disappears too fast | It waits 3 seconds. Press an arrow key to stop the countdown, or raise `Misc > Boot > Timeout` |
+| Prefer the plain text menu | Set `Misc > Boot > PickerMode` to `Builtin` |
 | Stuck early in startup | Reset NVRAM from the OpenCore menu |
 | Black screen when graphics load | Add `-igfxblt` to `boot-args`; `-igfxvesa` gets you in without acceleration |
 | Bluetooth switch looks on but finds nothing | In System Information > Bluetooth, the chipset should not be `BCM_4350C2`. Shut down fully and start again |
@@ -171,6 +174,7 @@ For iMessage and FaceTime, see [Fixing iServices](https://dortania.github.io/Ope
 | `build.py` | Downloads, checks and assembles the EFI |
 | `config/config.plist` | Daily config, with placeholder serials |
 | `config/config-install.plist` | Installer config: startup text on, no wireless or SD card reader |
+| `config/menu-files.txt` | List of menu icons and fonts that `build.py` downloads |
 | `acpi/` | Firmware patches, as source and compiled |
 | `kexts/UTBMap.kext` | USB port map |
 
@@ -179,7 +183,7 @@ For iMessage and FaceTime, see [Fixing iServices](https://dortania.github.io/Ope
 ## Credits
 
 - [Dortania](https://dortania.github.io/) for the guides, and OpenCore Legacy Patcher for hosting AMFIPass
-- [Acidanthera](https://github.com/acidanthera) for OpenCore, Lilu, VirtualSMC, WhateverGreen, AppleALC, NVMeFix, BrightnessKeys, VoodooPS2 and BlueToolFixup
+- [Acidanthera](https://github.com/acidanthera) for OpenCore and its menu icons, Lilu, VirtualSMC, WhateverGreen, AppleALC, NVMeFix, BrightnessKeys, VoodooPS2 and BlueToolFixup
 - [AirportRTW](https://github.com/souissiak1-maker/AirportRTW) and [RealtekBluetoothFirmware](https://github.com/Nguyen12345tt/RealtekBluetoothFirmware) for Realtek wireless
 - [VoodooRMI](https://github.com/VoodooSMBus/VoodooRMI), [ECEnabler](https://github.com/averycblack/ECEnabler), [USBToolBox](https://github.com/USBToolBox/kext) and [Mieze's RTL8111 driver](https://github.com/Mieze/RTL8111_driver_for_OS_X)
 - [A485-Hackintosh](https://github.com/Rembosss/A485-Hackintosh), whose working Bluetooth pointed to the chip ID fix

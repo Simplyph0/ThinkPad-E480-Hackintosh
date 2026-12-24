@@ -2,12 +2,13 @@
 """Build a ready-to-use OpenCore EFI folder for the ThinkPad E480.
 
   python3 build.py --install    EFI for the installer USB stick (startup text on, no wireless)
-  python3 build.py              EFI for daily use (Wi-Fi, Bluetooth, quiet startup)
+  python3 build.py              EFI for daily use (Wi-Fi, Bluetooth, quiet startup, icon menu)
 
 Downloads pinned releases from their authors, checks each SHA-256, and gives you your own serial numbers.
 Serials are kept in build/serials.json, so both builds use the same ones. Never publish that file or the EFI.
 Needs Python 3.8+ and nothing else. Runs on macOS, Linux and Windows.
 """
+from concurrent.futures import ThreadPoolExecutor
 import argparse, hashlib, json, os, platform, plistlib, re, shutil, subprocess, sys, urllib.request, uuid, zipfile
 from pathlib import Path
 
@@ -79,6 +80,30 @@ def fetch(name):
     return out
 
 
+def menu_files(dest):
+    """Download the boot menu's icons, fonts and labels, checking each against its git hash."""
+    commit, *rows = [l for l in (ROOT / "config/menu-files.txt").read_text().splitlines() if not l.startswith("#")]
+
+    def get(row):
+        sha, path = row.split(" ", 1)
+        good = lambda b: hashlib.sha1(b"blob %d\0" % len(b) + b).hexdigest() == sha
+        saved = CACHE / "OcBinaryData" / path
+        if not saved.exists() or not good(saved.read_bytes()):
+            with urllib.request.urlopen(f"https://raw.githubusercontent.com/acidanthera/OcBinaryData/{commit}/{path}", timeout=60) as r:
+                data = r.read()
+            if not good(data):
+                raise SystemExit(f"STOPPED: {path} does not match its expected hash.")
+            saved.parent.mkdir(parents=True, exist_ok=True)
+            saved.write_bytes(data)
+        out = dest / path
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(saved, out)
+
+    print("Adding menu icons")
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(get, rows))
+
+
 def serials(oc, mac, new):
     s = json.loads(SERIALS.read_text()) if SERIALS.exists() and not new else None
     if s is None:
@@ -126,6 +151,9 @@ def main():
     for i in config["ACPI"]["Add"]:
         own = ROOT / "acpi" / i["Path"]
         shutil.copyfile(own if own.exists() else oc / "Docs/AcpiSamples/Binaries" / i["Path"], d / "ACPI" / i["Path"])
+
+    if config["Misc"]["Boot"]["PickerMode"] == "External":
+        menu_files(d)
 
     shutil.copytree(ROOT / "kexts/UTBMap.kext", d / "Kexts/UTBMap.kext", ignore=shutil.ignore_patterns("._*", ".DS_Store"))
     for name, (_, _, kexts) in PACKAGES.items():
