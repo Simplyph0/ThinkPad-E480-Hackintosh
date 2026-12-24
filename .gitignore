@@ -1,0 +1,9 @@
+build/
+EFI/
+com.apple.recovery.boot/
+*.dmg
+*.chunklist
+serials.json
+__pycache__/
+.DS_Store
+._*
