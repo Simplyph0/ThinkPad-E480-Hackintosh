@@ -1,7 +1,7 @@
 # ThinkPad E480 Hackintosh (OpenCore, macOS Sequoia)
 
 An OpenCore setup for the **Lenovo ThinkPad E480**, with Wi-Fi and Bluetooth working on the
-factory **Realtek RTL8822BE** card.
+factory **Realtek RTL8822BE** card, and the built-in **SD card reader** working too.
 
 Tested on one laptop with **macOS Sequoia 15.8.5** and **OpenCore 1.0.8**.
 
@@ -21,6 +21,7 @@ first. It explains what each part does. This page only covers what is specific t
 | Audio | Conexant CX20753/4 |
 | Ethernet | Realtek RTL8111 |
 | Wi-Fi / Bluetooth | Realtek RTL8822BE (`10ec:b822` / `0bda:b023`) |
+| SD card reader | O2 Micro (`1217:8621`) |
 | Touchpad / TrackPoint | Synaptics over SMBus / Elan |
 | Mac model used | `MacBookPro15,4` |
 
@@ -40,10 +41,10 @@ Different parts need changes:
 | Bluetooth | Works, headset tested. Needs the chip ID fix that `build.py` applies |
 | Touchpad | Works, including two-finger scrolling and right-click |
 | Battery status | Works |
-| Sleep | Works without the wireless drivers. Not yet confirmed with them |
+| Sleep | Works by closing the lid. Wi-Fi, Bluetooth and the card reader still work after waking (one short test) |
 | System Integrity Protection | Stays fully on |
-| Speakers, microphone, brightness keys, lid, HDMI, camera | Set up or detected, but not confirmed |
-| SD card reader | Does not work |
+| Speakers, microphone, brightness keys, HDMI, camera | Set up or detected, but not confirmed |
+| SD card reader | Works, about 19 MB/s read and 10 MB/s write with one 16 GB card. Cards can be removed and reinserted. See the [patch details](#sd-card-reader) |
 | Fingerprint reader | Not tested, assume it does not work |
 
 **macOS versions:** only Sequoia is tested. The wireless drivers are limited to 15.2 and later 15.x versions.
@@ -121,11 +122,32 @@ Keep the stick as a rescue drive.
 - **`SecureBootModel` is `Disabled`.** With `Default`, the Sequoia installer kept looping on this laptop.
 - **Bluetooth chip ID.** RealtekBluetoothFirmware 1.0.1 does not list `0bda:b023`, so it loads but never attaches.
   `build.py` adds it.
+- **SD card reader** needs a small patch, explained [below](#sd-card-reader).
 - **AMFIPass** is needed by the Wi-Fi driver. It loosens macOS app-signature checks. To avoid it, stay on the
   `--install` build and use Ethernet.
 - **No fake EC patch.** The real controller is already named `EC`, so adding one would clash.
 - **USB map** (`kexts/UTBMap.kext`) is made for the E480's ports. Bluetooth is on HS05, marked internal.
 - **SIP value is reset at startup**, because an old value stored in the laptop had left SIP partly off.
+
+### SD card reader
+
+The O2 Micro `1217:8621` has no macOS driver of its own. The daily config makes Apple's `AppleSDXC` run it, with no extra kext:
+
+1. **DeviceProperties** on `PciRoot(0x0)/Pci(0x1d,0x3)/Pci(0x0,0x0)` set `compatible` and `IOName` to `pci14e4,16bc`,
+   a reader Apple supports.
+2. **A 12-byte kernel patch** for `com.apple.driver.AppleSDXC`. The reader says it supports SD host version 4, so the driver
+   checks for UHS-II errors at register `0xC4`. This chip returns an unrelated value there, and the driver treats it as a
+   constant error. The patch makes the driver use version 3, which skips UHS-II.
+
+   ```text
+   Find:    E84935FFFF 668983DC010000
+   Replace: 6A02586690 668983DC010000
+   ```
+
+The patch was made for macOS **15.8.5 (24H350)**. It is applied in memory and does not change macOS. If an update changes the driver,
+the patch may stop matching and the reader will stop working until the patch is redone. Keep backups of anything important on a card.
+
+The same approach may help other laptops with this reader, but the PCI path will differ.
 
 ## Troubleshooting
 
@@ -136,6 +158,7 @@ Keep the stick as a rescue drive.
 | Stuck early in startup | Reset NVRAM from the OpenCore menu |
 | Black screen when graphics load | Add `-igfxblt` to `boot-args`; `-igfxvesa` gets you in without acceleration |
 | Bluetooth switch looks on but finds nothing | In System Information > Bluetooth, the chipset should not be `BCM_4350C2`. Shut down fully and start again |
+| SD card stops showing up after a macOS update | The [patch](#sd-card-reader) probably no longer matches |
 | Crash after adding wireless | Start with the `--install` build |
 
 For anything else, see [Dortania's troubleshooting guide](https://dortania.github.io/OpenCore-Install-Guide/troubleshooting/troubleshooting.html).
@@ -147,7 +170,7 @@ For iMessage and FaceTime, see [Fixing iServices](https://dortania.github.io/Ope
 |---|---|
 | `build.py` | Downloads, checks and assembles the EFI |
 | `config/config.plist` | Daily config, with placeholder serials |
-| `config/config-install.plist` | Installer config: startup text on, no wireless |
+| `config/config-install.plist` | Installer config: startup text on, no wireless or SD card reader |
 | `acpi/` | Firmware patches, as source and compiled |
 | `kexts/UTBMap.kext` | USB port map |
 
